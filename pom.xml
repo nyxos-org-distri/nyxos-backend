@@ -19,6 +19,7 @@
   <modules>
     <module>services/hello-world</module>
     <module>services/discovery-service</module>
+    <module>services/identity-service</module>
   </modules>
 
   <properties>
