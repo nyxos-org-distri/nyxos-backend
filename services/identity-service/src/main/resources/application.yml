@@ -1,0 +1,70 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: identity-service
+  datasource:
+    url: jdbc:postgresql://${RDS_HOST:localhost}:${RDS_PORT:5432}/${RDS_DB:nyxos}
+    username: ${RDS_USERNAME:nyxos_admin}
+    password: ${RDS_PASSWORD:changeme}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: identity
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    default-schema: identity
+    create-schemas: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka.nyxos-messaging.svc.cluster.local:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-service.nyxos-core.svc.cluster.local:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+nyxos:
+  ad:
+    url: ${AD_LDAPS_URL:ldaps://10.10.0.43:636}
+    base-dn: ${AD_BASE_DN:DC=corp,DC=nyxos,DC=local}
+    bind-dn: ${AD_BIND_DN:CN=Administrator,CN=Users,DC=corp,DC=nyxos,DC=local}
+    bind-password: ${AD_BIND_PASSWORD:changeme}
+    trust-all-certs: ${AD_TRUST_ALL_CERTS:true}
+  jwt:
+    issuer: ${JWT_ISSUER:https://auth.nyxos.local}
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-seconds: 604800
+  security:
+    lockout-threshold: 5
+    lockout-window-minutes: 15
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      activeDirectory:
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 2
+        ignoreExceptions:
+          - com.nyxos.identity.domain.IdentityExceptions$InvalidCredentialsException
+          - com.nyxos.identity.domain.IdentityExceptions$UserAlreadyExistsException
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers
