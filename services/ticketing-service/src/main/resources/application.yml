@@ -1,0 +1,62 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ticketing-service
+  datasource:
+    url: jdbc:postgresql://${RDS_HOST:localhost}:${RDS_PORT:5432}/${RDS_DB:nyxos}
+    username: ${RDS_USERNAME:nyxos_admin}
+    password: ${RDS_PASSWORD:changeme}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: ticketing
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    default-schema: ticketing
+    create-schemas: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka.nyxos-messaging.svc.cluster.local:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-service.nyxos-core.svc.cluster.local:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+nyxos:
+  aws:
+    region: ${AWS_REGION:us-east-1}
+  dynamodb:
+    tickets-table: ${DYNAMODB_TICKETS_TABLE:nyxos-qa-tickets-read}
+  identity:
+    jwks-url: ${IDENTITY_JWKS_URL:http://identity-service.nyxos-core.svc.cluster.local/.well-known/jwks.json}
+  qr:
+    hmac-secret: ${QR_HMAC_SECRET:nyxos-qa-qr-signing-secret-32bytes-minimum!}
+  payment:
+    mode: ${PAYMENT_MODE:simulated}
+
+info:
+  service: ticketing-service
+  architecture: CQRS + Transactional Outbox
+  payment-mode: ${nyxos.payment.mode}
+
+management:
+  info:
+    env:
+      enabled: true
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info
