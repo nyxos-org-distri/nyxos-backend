@@ -41,6 +41,9 @@ public class LdapDirectoryGateway implements DirectoryGateway {
     this.bindDn = bindDn;
     this.bindPassword = bindPassword;
     this.trustAllCerts = trustAllCerts;
+    if (trustAllCerts) {
+      System.setProperty("com.sun.jndi.ldap.object.disableEndpointIdentification", "true");
+    }
   }
 
   private Hashtable<String, String> buildEnv(String principal, String credentials) {

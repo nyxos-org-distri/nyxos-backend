@@ -7,9 +7,10 @@ import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import javax.net.SocketFactory;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
+import javax.net.ssl.X509ExtendedTrustManager;
 
 public class TrustAllSSLSocketFactory extends SSLSocketFactory {
   private final SSLSocketFactory delegate;
@@ -17,10 +18,14 @@ public class TrustAllSSLSocketFactory extends SSLSocketFactory {
   public TrustAllSSLSocketFactory() {
     try {
       TrustManager[] trustAll = new TrustManager[] {
-        new X509TrustManager() {
-          public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-          public void checkClientTrusted(X509Certificate[] certs, String authType) {}
-          public void checkServerTrusted(X509Certificate[] certs, String authType) {}
+        new X509ExtendedTrustManager() {
+          @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+          @Override public void checkClientTrusted(X509Certificate[] chain, String authType) {}
+          @Override public void checkServerTrusted(X509Certificate[] chain, String authType) {}
+          @Override public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {}
+          @Override public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) {}
+          @Override public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {}
+          @Override public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {}
         }
       };
       SSLContext sc = SSLContext.getInstance("TLS");
