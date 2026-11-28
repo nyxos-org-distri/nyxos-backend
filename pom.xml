@@ -20,6 +20,7 @@
     <module>services/hello-world</module>
     <module>services/discovery-service</module>
     <module>services/identity-service</module>
+    <module>services/ticketing-service</module>
   </modules>
 
   <properties>
