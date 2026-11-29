@@ -2,13 +2,13 @@ name: CI - identity-service
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [ main, qa ]
     paths:
       - 'services/identity-service/**'
       - 'pom.xml'
       - '.github/workflows/ci-identity.yml'
   push:
-    branches: [ main ]
+    branches: [ main, qa ]
     paths:
       - 'services/identity-service/**'
       - 'pom.xml'

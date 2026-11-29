@@ -2,13 +2,13 @@ name: CI - ticketing-service
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [ main, qa ]
     paths:
       - 'services/ticketing-service/**'
       - 'pom.xml'
       - '.github/workflows/ci-ticketing.yml'
   push:
-    branches: [ main ]
+    branches: [ main, qa ]
     paths:
       - 'services/ticketing-service/**'
       - 'pom.xml'

@@ -2,12 +2,12 @@ name: CI - discovery-service
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [ main, qa ]
     paths:
       - 'services/discovery-service/**'
       - 'pom.xml'
   push:
-    branches: [ main ]
+    branches: [ main, qa ]
     paths:
       - 'services/discovery-service/**'
       - 'pom.xml'
