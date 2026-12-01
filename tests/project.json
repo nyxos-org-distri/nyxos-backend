@@ -1,0 +1,25 @@
+{
+  "name": "qa-tests",
+  "root": "tests",
+  "projectType": "application",
+  "targets": {
+    "functional-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash tests/qa/run-functional-tests.sh"
+      }
+    },
+    "load-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "k6 run tests/load/k6-smoke-load.js"
+      }
+    },
+    "e2e-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash tests/qa/run-functional-tests.sh"
+      }
+    }
+  }
+}

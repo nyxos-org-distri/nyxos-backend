@@ -1,5 +1,10 @@
-﻿target/
+target/
 .idea/
 *.iml
 .vscode/
 .DS_Store
+
+node_modules/
+.nx/
+**/.terraform/
+**/*.tfstate*

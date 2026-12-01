@@ -1,0 +1,19 @@
+{
+  "name": "ticketing-service",
+  "root": "services/ticketing-service",
+  "projectType": "application",
+  "targets": {
+    "unit-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/ticketing-service -am test -B"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/ticketing-service -am package -DskipTests -B"
+      }
+    }
+  }
+}

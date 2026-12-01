@@ -1,0 +1,44 @@
+{
+  "id": "wf-identity-welcome",
+  "name": "wf-identity-welcome",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "identity.user-registered.v1",
+        "groupId": "n8n-wf-identity-welcome",
+        "options": {
+          "jsonParseMessage": true,
+          "fromBeginning": true
+        }
+      },
+      "id": "kafka-trigger-welcome",
+      "name": "Kafka Trigger - User Registered",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "kafka": {
+          "id": "nyxos-qa-kafka-cred",
+          "name": "NyxOS QA Kafka"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.message || $input.first().json;\nreturn [{ json: {\n  workflow: 'wf-identity-welcome',\n  action: 'SEND_WELCOME_EMAIL_AND_CRM_SYNC',\n  recipient: payload.email,\n  displayName: payload.displayName,\n  userId: payload.userId,\n  subject: `Welcome to NyxOS, ${payload.displayName || 'Guest'}!`,\n  processedAt: new Date().toISOString()\n}}];"
+      },
+      "id": "format-welcome",
+      "name": "Prepare Welcome Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Kafka Trigger - User Registered": {
+      "main": [[{ "node": "Prepare Welcome Notification", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

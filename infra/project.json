@@ -1,0 +1,14 @@
+{
+  "name": "infra-terraform",
+  "root": "infra",
+  "projectType": "library",
+  "targets": {
+    "validate-qa": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "infra/envs/qa",
+        "command": "terraform init -backend=false && terraform validate"
+      }
+    }
+  }
+}
