@@ -112,7 +112,7 @@ resource "kubernetes_deployment" "web_frontend" {
       spec {
         container {
           name              = "web-frontend"
-          image             = "496534461995.dkr.ecr.us-east-1.amazonaws.com/nyxos/web-frontend:49fe6a3dec9a42e8166ffd0659d58148dc25156b"
+          image             = "588700103390.dkr.ecr.us-east-1.amazonaws.com/nyxos/web-frontend:49fe6a3dec9a42e8166ffd0659d58148dc25156b"
           image_pull_policy = "IfNotPresent"
 
           port {
