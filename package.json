@@ -1,0 +1,15 @@
+{
+  "name": "nyxos-backend-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "nx": "nx",
+    "test:unit": "nx run-many --target=unit-test --all",
+    "test:functional": "nx run qa-tests:functional-test",
+    "test:load": "nx run qa-tests:load-test",
+    "test:e2e": "nx run qa-tests:e2e-test"
+  },
+  "devDependencies": {
+    "nx": "20.3.2"
+  }
+}

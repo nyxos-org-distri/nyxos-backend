@@ -1,0 +1,44 @@
+{
+  "id": "wf-identity-security-alert",
+  "name": "wf-identity-security-alert",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "identity.login-failed-repeatedly.v1",
+        "groupId": "n8n-wf-identity-security-alert",
+        "options": {
+          "jsonParseMessage": true,
+          "fromBeginning": true
+        }
+      },
+      "id": "kafka-trigger-security",
+      "name": "Kafka Trigger - Login Lockout",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "kafka": {
+          "id": "nyxos-qa-kafka-cred",
+          "name": "NyxOS QA Kafka"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.message || $input.first().json;\nreturn [{ json: {\n  workflow: 'wf-identity-security-alert',\n  severity: 'HIGH',\n  action: 'NOTIFY_SECURITY_ADMIN',\n  username: payload.username,\n  attempts: payload.attempts,\n  sourceIp: payload.ip,\n  alertMessage: `Repeated failed logins detected for ${payload.username} (${payload.attempts} attempts)`,\n  processedAt: new Date().toISOString()\n}}];"
+      },
+      "id": "format-security-alert",
+      "name": "Build Security Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Kafka Trigger - Login Lockout": {
+      "main": [[{ "node": "Build Security Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
