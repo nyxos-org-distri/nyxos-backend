@@ -6,7 +6,7 @@
     "functional-test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "bash tests/qa/run-functional-tests.sh"
+        "command": "bash tests/qa/run-api-functional-tests.sh"
       }
     },
     "load-test": {
