@@ -18,6 +18,12 @@ resources:
     cpu: "500m"
     memory: "512Mi"
 
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 60
+
 env: []
 
 envFromSecret: ""

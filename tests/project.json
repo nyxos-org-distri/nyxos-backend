@@ -15,6 +15,12 @@
         "command": "k6 run tests/load/k6-smoke-load.js"
       }
     },
+    "stress-100k": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "k6 run tests/load/k6-stress-100k.js"
+      }
+    },
     "e2e-test": {
       "executor": "nx:run-commands",
       "options": {

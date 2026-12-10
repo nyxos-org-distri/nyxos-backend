@@ -1,0 +1,12 @@
+aws_region                 = "us-east-1"
+environment                = "qa"
+tfstate_bucket             = "nyxos-tfstate-588700103390"
+foundation_state_key       = "qa/foundation/terraform.tfstate"
+lab_role_name              = "LabRole"
+bastion_key_name           = "vockey"
+eks_min_size               = 1
+eks_desired_size           = 2
+eks_max_size               = 4
+api_throttling_rate_limit  = 5000
+api_throttling_burst_limit = 2000
+web_frontend_image_tag     = "v0.1.0"
