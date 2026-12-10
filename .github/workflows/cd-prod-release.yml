@@ -1,0 +1,136 @@
+name: CD - SemVer Release & Production Deployment (GitOps + AWS CLI)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "SemVer bump type for weekly release"
+        type: choice
+        options:
+          - minor
+          - patch
+          - major
+        default: minor
+
+permissions:
+  contents: write
+
+jobs:
+  semver-release:
+    name: 1. Calculate SemVer & Create GitHub Release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.semver.outputs.version }}
+      tag: ${{ steps.semver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next Semantic Version (SemVer)
+        id: semver
+        run: |
+          LAST_TAG=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1 || true)
+          if [ -z "${LAST_TAG}" ]; then
+            NEXT_VER=$(cat VERSION | tr -d '[:space:]')
+          else
+            CLEAN="${LAST_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "${CLEAN}"
+            BUMP="${{ inputs.bump || 'minor' }}"
+            case "${BUMP}" in
+              major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+              patch) PATCH=$((PATCH + 1)) ;;
+              *)     MINOR=$((MINOR + 1)); PATCH=0 ;;
+            esac
+            NEXT_VER="${MAJOR}.${MINOR}.${PATCH}"
+          fi
+          TAG="v${NEXT_VER}"
+          echo "version=${NEXT_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Prepared SemVer release: ${TAG}"
+
+      - name: Create Git Tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.semver.outputs.tag }}
+        run: |
+          if git rev-parse "${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists, skipping release creation."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "${TAG}" -m "Release ${TAG} (Weekly Production Promotion)"
+            git push origin "${TAG}"
+            gh release create "${TAG}" \
+              --title "NyxOS Backend ${TAG}" \
+              --generate-notes
+          fi
+
+  deploy-production:
+    name: 2. Publish SemVer Images (ECR), Package Helm (S3) & Deploy EKS
+    needs: [ semver-release ]
+    environment: production
+    if: vars.PROD_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: 'v3.16.2'
+
+      - name: Build and push immutable SemVer images to Amazon ECR via Jib
+        env:
+          VERSION_TAG: ${{ needs.semver-release.outputs.tag }}
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          ECR_REGISTRY="${ACCOUNT_ID}.dkr.ecr.us-east-1.amazonaws.com"
+          ECR_PASS=$(aws ecr get-login-password --region us-east-1)
+
+          for SVC in discovery-service identity-service ticketing-service; do
+            echo "Building and pushing ${SVC}:${VERSION_TAG}..."
+            mvn -pl "services/${SVC}" -am compile jib:build -DskipTests -B \
+              "-Djib.to.image=${ECR_REGISTRY}/nyxos/${SVC}:${VERSION_TAG}" \
+              "-Djib.to.auth.username=AWS" \
+              "-Djib.to.auth.password=${ECR_PASS}"
+          done
+
+      - name: Archive versioned Helm Chart artifact to Amazon S3
+        env:
+          VERSION: ${{ needs.semver-release.outputs.version }}
+          VERSION_TAG: ${{ needs.semver-release.outputs.tag }}
+          ARTIFACTS_BUCKET: ${{ vars.ARTIFACTS_S3_BUCKET }}
+        run: |
+          helm package deploy/helm/spring-service --version "${VERSION}" --app-version "${VERSION}"
+          if [ -n "${ARTIFACTS_BUCKET}" ]; then
+            aws s3 cp "spring-service-${VERSION}.tgz" "s3://${ARTIFACTS_BUCKET}/backend/charts/${VERSION_TAG}/spring-service-${VERSION}.tgz"
+          fi
+
+      - name: Roll out SemVer release to Amazon EKS (GitOps)
+        env:
+          VERSION_TAG: ${{ needs.semver-release.outputs.tag }}
+          CLUSTER_NAME: ${{ vars.PROD_EKS_CLUSTER_NAME || 'nyxos-qa-eks' }}
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          ECR_REGISTRY="${ACCOUNT_ID}.dkr.ecr.us-east-1.amazonaws.com"
+          aws eks update-kubeconfig --region us-east-1 --name "${CLUSTER_NAME}"
+
+          for SVC in discovery-service identity-service ticketing-service; do
+            kubectl set image "deployment/${SVC}" "${SVC}=${ECR_REGISTRY}/nyxos/${SVC}:${VERSION_TAG}" -n nyxos-core
+            kubectl rollout status "deployment/${SVC}" -n nyxos-core --timeout=3m
+          done
