@@ -78,6 +78,7 @@ resource "aws_eks_node_group" "spot_nodes" {
   node_role_arn   = local.eks_role_arn
   subnet_ids      = local.public_subnet_ids
   capacity_type   = "SPOT"
+  ami_type        = "AL2023_x86_64_STANDARD"
   instance_types  = var.eks_instance_types
 
   launch_template {
