@@ -1,7 +1,7 @@
 aws_region                 = "us-east-1"
 environment                = "prod"
-tfstate_bucket             = "nyxos-tfstate-588700103390"
-foundation_state_key       = "qa/foundation/terraform.tfstate"
+tfstate_bucket             = "nyxos-tfstate-412787471703"
+foundation_state_key       = "prod/foundation/terraform.tfstate"
 lab_role_name              = "LabRole"
 bastion_key_name           = "vockey"
 eks_min_size               = 1

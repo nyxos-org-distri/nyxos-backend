@@ -2,6 +2,7 @@ terraform {
   required_version = ">= 1.10.0"
 
   backend "s3" {
+    bucket  = "nyxos-tfstate-412787471703"
     key     = "prod/compute/terraform.tfstate"
     region  = "us-east-1"
     encrypt = true
