@@ -23,7 +23,7 @@ public class TicketingService {
   private final OutboxEventRepository outboxRepository;
   private final TicketReadModelRepository readModelRepository;
   private final PaymentGateway paymentGateway;
-  private final QrTokenSigner qrSigner;
+  private final QrCodeSigner qrSigner;
   private final ObjectMapper objectMapper;
 
   public record TicketTypeView(UUID id, String eventId, String name, long priceCents, String currency, int quotaTotal, int available) {}
@@ -37,7 +37,7 @@ public class TicketingService {
       OutboxEventRepository outboxRepository,
       TicketReadModelRepository readModelRepository,
       PaymentGateway paymentGateway,
-      QrTokenSigner qrSigner,
+      QrCodeSigner qrSigner,
       ObjectMapper objectMapper) {
     this.ticketTypeRepository = ticketTypeRepository;
     this.orderRepository = orderRepository;

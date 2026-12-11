@@ -1,4 +1,5 @@
 package com.nyxos.identity.infrastructure;
+import com.nyxos.identity.domain.TokenIssuer;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -21,7 +22,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-public class JwtTokenProvider {
+public class JwtTokenProvider implements TokenIssuer {
   private final RSAKey rsaKey;
   private final String issuer;
   private final long accessTokenTtlSeconds;

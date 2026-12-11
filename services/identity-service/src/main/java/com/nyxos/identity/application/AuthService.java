@@ -28,7 +28,7 @@ public class AuthService {
   private final RefreshTokenRepository refreshTokenRepository;
   private final LoginAttemptRepository loginAttemptRepository;
   private final OutboxEventRepository outboxRepository;
-  private final JwtTokenProvider jwtProvider;
+  private final TokenIssuer jwtProvider;
   private final ObjectMapper objectMapper;
   private final long refreshTokenTtlSeconds;
   private final int lockoutThreshold;
@@ -44,7 +44,7 @@ public class AuthService {
       RefreshTokenRepository refreshTokenRepository,
       LoginAttemptRepository loginAttemptRepository,
       OutboxEventRepository outboxRepository,
-      JwtTokenProvider jwtProvider,
+      TokenIssuer jwtProvider,
       ObjectMapper objectMapper,
       @Value("${nyxos.jwt.refresh-token-ttl-seconds:604800}") long refreshTokenTtlSeconds,
       @Value("${nyxos.security.lockout-threshold:5}") int lockoutThreshold,
