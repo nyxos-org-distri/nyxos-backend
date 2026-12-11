@@ -1,0 +1,44 @@
+{
+  "id": "wf-ticketing-qr-delivery",
+  "name": "wf-ticketing-qr-delivery",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "ticketing.ticket-issued.v1",
+        "groupId": "n8n-wf-ticketing-qr-delivery",
+        "options": {
+          "jsonParseMessage": true,
+          "fromBeginning": true
+        }
+      },
+      "id": "kafka-trigger-ticket",
+      "name": "Kafka Trigger - Ticket Issued",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "kafka": {
+          "id": "nyxos-qa-kafka-cred",
+          "name": "NyxOS QA Kafka"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.message || $input.first().json;\nreturn [{ json: {\n  workflow: 'wf-ticketing-qr-delivery',\n  action: 'DISPATCH_QR_TICKET',\n  recipient: payload.email,\n  ticketId: payload.ticketId,\n  eventId: payload.eventId,\n  ticketType: payload.ticketType,\n  qrPayloadPreview: (payload.qrPayload || '').substring(0, 32) + '...',\n  processedAt: new Date().toISOString()\n}}];"
+      },
+      "id": "format-qr-delivery",
+      "name": "Prepare QR Ticket Dispatch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Kafka Trigger - Ticket Issued": {
+      "main": [[{ "node": "Prepare QR Ticket Dispatch", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

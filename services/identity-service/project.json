@@ -1,0 +1,19 @@
+{
+  "name": "identity-service",
+  "root": "services/identity-service",
+  "projectType": "application",
+  "targets": {
+    "unit-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/identity-service -am test -B"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/identity-service -am package -DskipTests -B"
+      }
+    }
+  }
+}

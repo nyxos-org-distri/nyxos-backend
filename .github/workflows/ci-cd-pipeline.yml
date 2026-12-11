@@ -1,0 +1,178 @@
+name: CI - Nx Monorepo Quality Gate (Affected Unit, IaC, QA Tests & 100K Load)
+
+on:
+  pull_request:
+    branches: [ qa, main ]
+  push:
+    branches: [ qa ]
+  workflow_dispatch:
+    inputs:
+      run_live_qa:
+        description: "Run live QA Functional, E2E and Load tests against QA API Gateway"
+        type: boolean
+        default: true
+      load_profile:
+        description: "k6 load profile to execute"
+        type: choice
+        options:
+          - smoke
+          - stress-100k
+        default: stress-100k
+
+jobs:
+  affected-unit-tests:
+    name: 1. Affected Unit Tests (Nx + Maven JUnit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.18.1'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install Nx
+        run: npm install --no-audit --no-fund
+
+      - name: Detect and test only affected microservices via Nx
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_REF="origin/${{ github.base_ref }}"
+          else
+            BASE_REF="HEAD~1"
+          fi
+          echo "Comparing changes against base: ${BASE_REF}"
+          npx nx show projects --affected --base="${BASE_REF}" --head=HEAD
+          npx nx affected --target=unit-test --base="${BASE_REF}" --head=HEAD --output-style=stream
+
+  iac-and-helm-validate:
+    name: 2. Terraform (2-Layer IaC) & Helm Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: 'v3.16.2'
+
+      - name: Validate Persistent Foundation Layer (qa-foundation)
+        working-directory: infra/envs/qa-foundation
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate Compute Layer (qa-compute)
+        working-directory: infra/envs/qa-compute
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate PROD Foundation Layer (prod-foundation)
+        working-directory: infra/envs/prod-foundation
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate PROD Compute Layer (prod-compute)
+        working-directory: infra/envs/prod-compute
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+      - name: Lint shared Spring Boot Helm Chart (with HPA)
+        run: helm lint deploy/helm/spring-service
+
+  qa-functional-tests:
+    name: 3. QA Functional Tests (API Gateway Contracts)
+    needs: [ affected-unit-tests, iac-and-helm-validate ]
+    if: >
+      (github.event_name == 'workflow_dispatch' && inputs.run_live_qa == true) ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main' && vars.QA_LIVE_TESTS_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.18.1'
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Execute Functional Contract Suite via Nx
+        env:
+          NYXOS_BASE_URL: ${{ vars.QA_API_GATEWAY_URL }}
+        run: |
+          if [ -z "${NYXOS_BASE_URL}" ]; then
+            echo "ERROR: Repository variable QA_API_GATEWAY_URL is not configured."
+            exit 1
+          fi
+          chmod +x tests/qa/run-api-functional-tests.sh
+          npx nx run qa-tests:functional-test
+
+  qa-load-tests:
+    name: 4. QA Load / 100K Stress Tests (Nx + k6)
+    needs: [ qa-functional-tests ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.18.1'
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Install k6
+        run: |
+          curl -sSL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz -o k6.tar.gz
+          tar -xzf k6.tar.gz
+          sudo mv k6-v0.54.0-linux-amd64/k6 /usr/local/bin/k6
+
+      - name: Run k6 Load or 100K Breakpoint Test via Nx
+        env:
+          NYXOS_BASE_URL: ${{ vars.QA_API_GATEWAY_URL }}
+          LOAD_PROFILE: ${{ inputs.load_profile || vars.QA_LOAD_PROFILE || 'stress-100k' }}
+        run: |
+          if [ "${LOAD_PROFILE}" = "stress-100k" ]; then
+            npx nx run qa-tests:stress-100k
+            if [ -f k6-stress-100k-summary.md ]; then
+              cat k6-stress-100k-summary.md >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            npx nx run qa-tests:load-test
+          fi
+
+  qa-e2e-tests:
+    name: 5. QA End-to-End Tests (AD + RDS + DynamoDB + Kafka)
+    needs: [ qa-functional-tests ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.18.1'
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Execute Full E2E Suite via Nx
+        env:
+          NYXOS_BASE_URL: ${{ vars.QA_API_GATEWAY_URL }}
+        run: |
+          chmod +x tests/qa/run-functional-tests.sh
+          npx nx run qa-tests:e2e-test

@@ -1,0 +1,19 @@
+{
+  "name": "discovery-service",
+  "root": "services/discovery-service",
+  "projectType": "application",
+  "targets": {
+    "unit-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/discovery-service -am test -B"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/discovery-service -am package -DskipTests -B"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "infra-terraform",
+  "root": "infra",
+  "projectType": "library",
+  "targets": {
+    "validate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "for dir in infra/envs/qa-foundation infra/envs/qa-compute infra/envs/prod-foundation infra/envs/prod-compute; do (cd \"$dir\" && terraform init -backend=false && terraform validate); done"
+      }
+    }
+  }
+}
