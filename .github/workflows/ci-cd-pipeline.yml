@@ -80,6 +80,20 @@ jobs:
           terraform init -backend=false
           terraform validate
 
+      - name: Validate PROD Foundation Layer (prod-foundation)
+        working-directory: infra/envs/prod-foundation
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate PROD Compute Layer (prod-compute)
+        working-directory: infra/envs/prod-compute
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
       - name: Lint shared Spring Boot Helm Chart (with HPA)
         run: helm lint deploy/helm/spring-service
 

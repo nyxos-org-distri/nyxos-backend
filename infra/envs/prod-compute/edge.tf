@@ -2,7 +2,7 @@
 resource "kubernetes_ingress_v1" "nyxos_core" {
   metadata {
     name      = "nyxos-core-ingress"
-    namespace = "nyxos-core"
+    namespace = kubernetes_namespace.nyxos_core.metadata[0].name
   }
 
   spec {
@@ -87,12 +87,13 @@ resource "kubernetes_ingress_v1" "nyxos_core" {
   depends_on = [helm_release.ingress_nginx]
 }
 
-# Read NGINX Ingress Controller AWS LoadBalancer hostname
+# Read NGINX Ingress Controller AWS LoadBalancer DNS hostname (never hardcoded IP)
 data "kubernetes_service_v1" "ingress_nginx" {
   metadata {
     name      = "ingress-nginx-controller"
     namespace = "ingress"
   }
+
   depends_on = [helm_release.ingress_nginx]
 }
 
@@ -100,22 +101,9 @@ locals {
   nginx_lb_hostname = data.kubernetes_service_v1.ingress_nginx.status[0].load_balancer[0].ingress[0].hostname
 }
 
-# --- Amazon API Gateway v2 (HTTP API) with CORS and Rate Limiting ---
-resource "aws_apigatewayv2_api" "nyxos" {
-  name          = "${local.name_prefix}-api-gateway"
-  protocol_type = "HTTP"
-  description   = "NyxOS QA Edge API Gateway with CORS and throttling"
-
-  cors_configuration {
-    allow_origins = ["*"]
-    allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
-    allow_headers = ["Authorization", "Content-Type", "Idempotency-Key"]
-    max_age       = 300
-  }
-}
-
+# --- Attach Load Balancer DNS to the Persistent API Gateway from qa-foundation ---
 resource "aws_apigatewayv2_integration" "nginx_proxy" {
-  api_id                 = aws_apigatewayv2_api.nyxos.id
+  api_id                 = local.api_gateway_id
   integration_type       = "HTTP_PROXY"
   integration_method     = "ANY"
   integration_uri        = "http://${local.nginx_lb_hostname}"
@@ -123,18 +111,18 @@ resource "aws_apigatewayv2_integration" "nginx_proxy" {
 }
 
 resource "aws_apigatewayv2_route" "default_proxy" {
-  api_id    = aws_apigatewayv2_api.nyxos.id
+  api_id    = local.api_gateway_id
   route_key = "$default"
   target    = "integrations/${aws_apigatewayv2_integration.nginx_proxy.id}"
 }
 
 resource "aws_apigatewayv2_stage" "default" {
-  api_id      = aws_apigatewayv2_api.nyxos.id
+  api_id      = local.api_gateway_id
   name        = "$default"
   auto_deploy = true
 
   default_route_settings {
-    throttling_burst_limit = 50
-    throttling_rate_limit  = 25
+    throttling_burst_limit = var.api_throttling_burst_limit
+    throttling_rate_limit  = var.api_throttling_rate_limit
   }
 }

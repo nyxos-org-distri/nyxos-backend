@@ -1,44 +1,18 @@
-resource "aws_ecr_repository" "web_frontend" {
-  name                 = "nyxos/web-frontend"
-  image_tag_mutability = "IMMUTABLE"
-  force_delete         = true
-
-  image_scanning_configuration {
-    scan_on_push = true
-  }
-}
-
-resource "aws_ecr_lifecycle_policy" "web_frontend" {
-  repository = aws_ecr_repository.web_frontend.name
-  policy = jsonencode({
-    rules = [{
-      rulePriority = 1
-      description  = "Keep the last 30 images"
-      selection = {
-        tagStatus   = "any"
-        countType   = "imageCountMoreThan"
-        countNumber = 30
-      }
-      action = { type = "expire" }
-    }]
-  })
-}
-
 resource "kubernetes_config_map" "web_frontend_config" {
   metadata {
     name      = "web-frontend-config"
-    namespace = "nyxos-core"
+    namespace = kubernetes_namespace.nyxos_core.metadata[0].name
   }
 
   data = {
-    "config.js" = "window.__NYXOS_CONFIG__ = { env: 'QA', apiBaseUrl: '' };\n"
+    "config.js" = "window.__NYXOS_CONFIG__ = { env: '${upper(var.environment)}', apiBaseUrl: '' };\n"
   }
 }
 
 resource "kubernetes_service" "web_frontend" {
   metadata {
     name      = "web-frontend"
-    namespace = "nyxos-core"
+    namespace = kubernetes_namespace.nyxos_core.metadata[0].name
   }
 
   spec {
@@ -56,7 +30,7 @@ resource "kubernetes_service" "web_frontend" {
 resource "kubernetes_ingress_v1" "web_frontend_ingress" {
   metadata {
     name      = "web-frontend-ingress"
-    namespace = "nyxos-core"
+    namespace = kubernetes_namespace.nyxos_core.metadata[0].name
   }
 
   spec {
@@ -79,15 +53,14 @@ resource "kubernetes_ingress_v1" "web_frontend_ingress" {
       }
     }
   }
+
+  depends_on = [helm_release.ingress_nginx]
 }
 
-output "web_frontend_ecr_url" {
-  value = aws_ecr_repository.web_frontend.repository_url
-}
 resource "kubernetes_deployment" "web_frontend" {
   metadata {
     name      = "web-frontend"
-    namespace = "nyxos-core"
+    namespace = kubernetes_namespace.nyxos_core.metadata[0].name
     labels = {
       app = "web-frontend"
     }
@@ -112,7 +85,7 @@ resource "kubernetes_deployment" "web_frontend" {
       spec {
         container {
           name              = "web-frontend"
-          image             = "588700103390.dkr.ecr.us-east-1.amazonaws.com/nyxos/web-frontend:49fe6a3dec9a42e8166ffd0659d58148dc25156b"
+          image             = "${local.ecr_repository_urls["nyxos/web-frontend"]}:${var.web_frontend_image_tag}"
           image_pull_policy = "IfNotPresent"
 
           port {

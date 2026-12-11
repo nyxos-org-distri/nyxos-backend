@@ -47,3 +47,23 @@ output "dynamodb_tickets_table" {
   description = "DynamoDB CQRS read model table name"
   value       = aws_dynamodb_table.tickets_read.name
 }
+output "custom_domain_name" {
+  description = "Custom DNS domain name configured for this environment"
+  value       = var.custom_domain_name
+}
+
+output "custom_domain_acm_validation_cnames" {
+  description = "Step 1 CNAME record(s) to give the instructor for ACM TLS validation"
+  value = var.custom_domain_name != "" ? [
+    for dvo in aws_acm_certificate.custom_domain[0].domain_validation_options : {
+      record_name  = dvo.resource_record_name
+      record_type  = dvo.resource_record_type
+      record_value = dvo.resource_record_value
+    }
+  ] : []
+}
+
+output "custom_domain_target_cname" {
+  description = "Step 2 CNAME target for instructor DNS (point custom_domain_name -> this value)"
+  value       = var.custom_domain_name != "" && var.custom_domain_cert_validated ? aws_apigatewayv2_domain_name.custom[0].domain_name_configuration[0].target_domain_name : ""
+}

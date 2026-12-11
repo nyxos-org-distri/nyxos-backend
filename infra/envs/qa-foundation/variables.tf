@@ -16,6 +16,18 @@ variable "vpc_cidr" {
   description = "CIDR block for the NyxOS VPC"
 }
 
+variable "custom_domain_name" {
+  type        = string
+  default     = ""
+  description = "Optional custom DNS domain provided by instructor (e.g. qa.nyxos.example.com)"
+}
+
+variable "custom_domain_cert_validated" {
+  type        = bool
+  default     = false
+  description = "Set to true after the instructor creates the ACM DNS validation CNAME"
+}
+
 variable "ecr_repositories" {
   type        = list(string)
   description = "Immutable container repositories stored in Amazon ECR"
@@ -24,6 +36,8 @@ variable "ecr_repositories" {
     "nyxos/discovery-service",
     "nyxos/identity-service",
     "nyxos/ticketing-service",
+    "nyxos/venue-events-service",
+    "nyxos/access-control-service",
     "nyxos/web-frontend",
     "nyxos/n8n",
     "nyxos/charts"

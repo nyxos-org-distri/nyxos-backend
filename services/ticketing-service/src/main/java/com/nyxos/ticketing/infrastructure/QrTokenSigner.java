@@ -1,4 +1,5 @@
 package com.nyxos.ticketing.infrastructure;
+import com.nyxos.ticketing.domain.QrCodeSigner;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -16,7 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-public class QrTokenSigner {
+public class QrTokenSigner implements QrCodeSigner {
   private final byte[] secretBytes;
 
   public QrTokenSigner(@Value("${nyxos.qr.hmac-secret:nyxos-qa-qr-signing-secret-32bytes-minimum!}") String secret) {

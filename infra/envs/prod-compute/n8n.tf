@@ -30,12 +30,12 @@ resource "kubernetes_secret" "n8n_secrets" {
   }
 
   data = {
-    N8N_ENCRYPTION_KEY      = random_password.n8n_encryption_key.result
-    DB_POSTGRESDB_HOST      = aws_db_instance.shared_postgres.address
-    DB_POSTGRESDB_PORT      = "5432"
-    DB_POSTGRESDB_DATABASE  = "nyxos"
-    DB_POSTGRESDB_USER      = "nyxos_admin"
-    DB_POSTGRESDB_PASSWORD  = random_password.rds_master.result
+    N8N_ENCRYPTION_KEY     = random_password.n8n_encryption_key.result
+    DB_POSTGRESDB_HOST     = aws_db_instance.shared_postgres.address
+    DB_POSTGRESDB_PORT     = "5432"
+    DB_POSTGRESDB_DATABASE = "nyxos"
+    DB_POSTGRESDB_USER     = "nyxos_admin"
+    DB_POSTGRESDB_PASSWORD = random_password.rds_master.result
   }
 }
 

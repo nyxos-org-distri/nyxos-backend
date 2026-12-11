@@ -22,19 +22,19 @@ resource "aws_secretsmanager_secret_version" "rds_credentials" {
 
 resource "aws_db_subnet_group" "data" {
   name       = "${local.name_prefix}-data-subnets"
-  subnet_ids = aws_subnet.private_data[*].id
+  subnet_ids = local.private_data_subnet_ids
 }
 
 resource "aws_security_group" "rds" {
   name        = "${local.name_prefix}-rds-sg"
   description = "Allow PostgreSQL access only from inside the VPC (EKS and Bastion)"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = local.vpc_id
 
   ingress {
     from_port   = 5432
     to_port     = 5432
     protocol    = "tcp"
-    cidr_blocks = [aws_vpc.main.cidr_block]
+    cidr_blocks = [local.vpc_cidr]
   }
 
   egress {
@@ -61,42 +61,4 @@ resource "aws_db_instance" "shared_postgres" {
   multi_az               = false
   skip_final_snapshot    = true
   deletion_protection    = false
-}
-
-# DynamoDB Read Model for ticketing-service (CQRS query side)
-resource "aws_dynamodb_table" "tickets_read" {
-  name         = "${local.name_prefix}-tickets-read"
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "ticketId"
-
-  attribute {
-    name = "ticketId"
-    type = "S"
-  }
-
-  attribute {
-    name = "userId"
-    type = "S"
-  }
-
-  attribute {
-    name = "eventId"
-    type = "S"
-  }
-
-  global_secondary_index {
-    name            = "gsi-user-tickets"
-    hash_key        = "userId"
-    projection_type = "ALL"
-  }
-
-  global_secondary_index {
-    name            = "gsi-event-tickets"
-    hash_key        = "eventId"
-    projection_type = "ALL"
-  }
-
-  point_in_time_recovery {
-    enabled = true
-  }
 }
