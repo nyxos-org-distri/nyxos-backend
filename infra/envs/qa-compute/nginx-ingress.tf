@@ -47,5 +47,10 @@ resource "helm_release" "metrics_server" {
   wait       = true
   timeout    = 300
 
+  set {
+    name  = "args[0]"
+    value = "--kubelet-insecure-tls"
+  }
+
   depends_on = [aws_eks_node_group.spot_nodes]
 }

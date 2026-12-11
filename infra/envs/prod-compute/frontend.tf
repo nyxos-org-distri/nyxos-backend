@@ -58,6 +58,8 @@ resource "kubernetes_ingress_v1" "web_frontend_ingress" {
 }
 
 resource "kubernetes_deployment" "web_frontend" {
+  wait_for_rollout = false
+
   metadata {
     name      = "web-frontend"
     namespace = kubernetes_namespace.nyxos_core.metadata[0].name
