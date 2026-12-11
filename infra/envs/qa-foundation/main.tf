@@ -145,7 +145,7 @@ resource "aws_s3_bucket" "artifacts" {
 
   tags = {
     Name    = "${local.name_prefix}-artifacts"
-    Purpose = "Release artifacts for web, mobile, and desktop clients"
+    Purpose = "Release artifacts for web mobile and desktop clients"
   }
 }
 
