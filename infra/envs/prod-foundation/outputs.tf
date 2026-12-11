@@ -40,7 +40,7 @@ output "ecr_repository_urls" {
 
 output "artifacts_bucket_name" {
   description = "S3 bucket storing versioned web, mobile, and desktop release artifacts"
-  value       = aws_s3_bucket.artifacts.bucket
+  value       = terraform_data.artifacts_bucket.output
 }
 
 output "dynamodb_tickets_table" {

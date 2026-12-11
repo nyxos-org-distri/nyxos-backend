@@ -139,18 +139,19 @@ resource "aws_ecr_lifecycle_policy" "cleanup" {
 }
 
 # --- Persistent S3 Bucket for Frontend Release Artifacts (Web, Mobile, Desktop) ---
-resource "aws_s3_bucket" "artifacts" {
-  bucket        = "${local.name_prefix}-artifacts-${local.account_id}"
-  force_destroy = var.environment == "qa"
+# AWS Academy Learner Lab SCP explicitly denies s3:GetBucketObjectLockConfiguration,
+# which blocks aws_s3_bucket state refresh. Provision idempotently via AWS CLI while
+# Terraform manages versioning, encryption, and public access block.
+resource "terraform_data" "artifacts_bucket" {
+  input = "${local.name_prefix}-artifacts-${local.account_id}"
 
-  tags = {
-    Name    = "${local.name_prefix}-artifacts"
-    Purpose = "Release artifacts for web mobile and desktop clients"
+  provisioner "local-exec" {
+    command = "aws s3api head-bucket --bucket ${local.name_prefix}-artifacts-${local.account_id} 2>/dev/null || aws s3api create-bucket --bucket ${local.name_prefix}-artifacts-${local.account_id} --region ${var.aws_region}"
   }
 }
 
 resource "aws_s3_bucket_versioning" "artifacts" {
-  bucket = aws_s3_bucket.artifacts.id
+  bucket = terraform_data.artifacts_bucket.output
 
   versioning_configuration {
     status = "Enabled"
@@ -158,7 +159,7 @@ resource "aws_s3_bucket_versioning" "artifacts" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
-  bucket = aws_s3_bucket.artifacts.id
+  bucket = terraform_data.artifacts_bucket.output
 
   rule {
     apply_server_side_encryption_by_default {
@@ -168,7 +169,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
 }
 
 resource "aws_s3_bucket_public_access_block" "artifacts" {
-  bucket                  = aws_s3_bucket.artifacts.id
+  bucket                  = terraform_data.artifacts_bucket.output
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
