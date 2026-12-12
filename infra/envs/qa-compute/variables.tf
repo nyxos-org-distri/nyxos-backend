@@ -12,7 +12,7 @@ variable "environment" {
 
 variable "tfstate_bucket" {
   type        = string
-  default     = "nyxos-tfstate-588700103390"
+  default     = "nyxos-tfstate-751763664376"
   description = "S3 bucket storing Terraform remote state files"
 }
 
