@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -27,6 +26,7 @@ public class VenueEventsController {
   public record CreateVenueRequest(@NotBlank String name, @NotBlank String address, @NotBlank String city, @Min(1) int maxCapacity) {}
   public record CreateEventRequest(@NotNull UUID venueId, @NotBlank String name, String description, @NotNull Instant startsAt, @Min(1) int capacity) {}
   public record CancelEventRequest(String reason) {}
+  public record ErrorResponse(String error) {}
 
   @GetMapping("/api/v1/venues")
   public List<Venue> listVenues() {
@@ -61,12 +61,12 @@ public class VenueEventsController {
   }
 
   @ExceptionHandler(NoSuchElementException.class)
-  public ResponseEntity> handleNotFound(NoSuchElementException ex) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+  public ResponseEntity<ErrorResponse> handleNotFound(NoSuchElementException ex) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(ex.getMessage()));
   }
 
   @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
-  public ResponseEntity> handleBadRequest(RuntimeException ex) {
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
+  public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse(ex.getMessage()));
   }
 }
