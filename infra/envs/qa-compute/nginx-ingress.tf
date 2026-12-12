@@ -44,7 +44,7 @@ resource "helm_release" "metrics_server" {
   chart      = "metrics-server"
   version    = "3.12.2"
   namespace  = "kube-system"
-  wait       = true
+  wait       = false
   timeout    = 300
 
   set {
