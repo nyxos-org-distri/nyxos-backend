@@ -1,0 +1,54 @@
+{
+  "id": "nyxoswf000000003",
+  "name": "wf-identity-security-alert",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "identity.login-failed-repeatedly.v1",
+        "groupId": "n8n-security-alert",
+        "options": {
+          "jsonParseMessage": true,
+          "fromBeginning": true
+        }
+      },
+      "id": "node-kafka-alert",
+      "name": "Kafka Trigger",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "kafka": {
+          "id": "nyxos-kafka-cred",
+          "name": "NyxOS Kafka"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "dadiaz1h@gmail.com",
+        "toEmail": "dadiaz1h@gmail.com",
+        "subject": "[NyxOS Security] Intentos fallidos de login detectados",
+        "emailFormat": "text",
+        "text": "=Alerta de seguridad en NyxOS:\n\nPayload: {{ JSON.stringify($json.message || $json) }}"
+      },
+      "id": "node-email-alert",
+      "name": "Send Security Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [520, 300],
+      "credentials": {
+        "smtp": {
+          "id": "nyxos-smtp-cred",
+          "name": "NyxOS Gmail SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kafka Trigger": {
+      "main": [[{ "node": "Send Security Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

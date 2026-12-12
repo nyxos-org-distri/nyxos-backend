@@ -1,0 +1,54 @@
+{
+  "id": "nyxoswf000000002",
+  "name": "wf-ticketing-qr-delivery",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "ticketing.ticket-issued.v1",
+        "groupId": "n8n-ticket-qr",
+        "options": {
+          "jsonParseMessage": true,
+          "fromBeginning": true
+        }
+      },
+      "id": "node-kafka-ticket",
+      "name": "Kafka Trigger",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "kafka": {
+          "id": "nyxos-kafka-cred",
+          "name": "NyxOS Kafka"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "dadiaz1h@gmail.com",
+        "toEmail": "={{ $json.message?.email || $json.email }}",
+        "subject": "=Tu entrada NyxOS - {{ $json.message?.ticketType || $json.ticketType || 'Entrada' }}",
+        "emailFormat": "text",
+        "text": "=Compra confirmada en NyxOS!\n\nEvento: {{ $json.message?.eventId || $json.eventId }}\nTipo: {{ $json.message?.ticketType || $json.ticketType }}\nTicket ID: {{ $json.message?.ticketId || $json.ticketId }}\nQR Payload firmado: {{ $json.message?.qrPayload || $json.qrPayload }}\n\nPresenta tu codigo QR en puerta."
+      },
+      "id": "node-email-ticket",
+      "name": "Send Ticket Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [520, 300],
+      "credentials": {
+        "smtp": {
+          "id": "nyxos-smtp-cred",
+          "name": "NyxOS Gmail SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kafka Trigger": {
+      "main": [[{ "node": "Send Ticket Email", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
