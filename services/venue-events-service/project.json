@@ -1,0 +1,13 @@
+{
+  "name": "venue-events-service",
+  "root": "services/venue-events-service",
+  "projectType": "application",
+  "targets": {
+    "unit-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/venue-events-service test -B"
+      }
+    }
+  }
+}
