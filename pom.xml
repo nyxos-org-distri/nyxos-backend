@@ -21,6 +21,8 @@
     <module>services/discovery-service</module>
     <module>services/identity-service</module>
     <module>services/ticketing-service</module>
+      <module>services/venue-events-service</module>
+      <module>services/access-control-service</module>
   </modules>
 
   <properties>

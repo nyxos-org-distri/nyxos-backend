@@ -1,0 +1,54 @@
+{
+  "id": "nyxoswf000000001",
+  "name": "wf-identity-welcome",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "identity.user-registered.v1",
+        "groupId": "n8n-welcome",
+        "options": {
+          "jsonParseMessage": true,
+          "fromBeginning": true
+        }
+      },
+      "id": "node-kafka-welcome",
+      "name": "Kafka Trigger",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "kafka": {
+          "id": "nyxos-kafka-cred",
+          "name": "NyxOS Kafka"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "dadiaz1h@gmail.com",
+        "toEmail": "={{ $json.message?.email || $json.email }}",
+        "subject": "Bienvenido a NyxOS",
+        "emailFormat": "text",
+        "text": "=Hola {{ $json.message?.displayName || $json.displayName || 'invitado' }},\n\nTu cuenta en NyxOS (Active Directory) ha sido creada correctamente.\nYa puedes iniciar sesion y comprar tus entradas."
+      },
+      "id": "node-email-welcome",
+      "name": "Send Welcome Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [520, 300],
+      "credentials": {
+        "smtp": {
+          "id": "nyxos-smtp-cred",
+          "name": "NyxOS Gmail SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kafka Trigger": {
+      "main": [[{ "node": "Send Welcome Email", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

@@ -71,6 +71,36 @@ resource "kubernetes_ingress_v1" "nyxos_core" {
           }
         }
         path {
+          path      = "/api/v1/venues"
+          path_type = "Prefix"
+          backend {
+            service {
+              name = "venue-events-service"
+              port { number = 80 }
+            }
+          }
+        }
+        path {
+          path      = "/api/v1/venue-events"
+          path_type = "Prefix"
+          backend {
+            service {
+              name = "venue-events-service"
+              port { number = 80 }
+            }
+          }
+        }
+        path {
+          path      = "/api/v1/access"
+          path_type = "Prefix"
+          backend {
+            service {
+              name = "access-control-service"
+              port { number = 80 }
+            }
+          }
+        }
+        path {
           path      = "/api/v1/hello"
           path_type = "Prefix"
           backend {

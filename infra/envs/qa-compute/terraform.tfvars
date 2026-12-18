@@ -1,6 +1,6 @@
 aws_region                 = "us-east-1"
 environment                = "qa"
-tfstate_bucket             = "nyxos-tfstate-588700103390"
+tfstate_bucket             = "nyxos-tfstate-751763664376"
 foundation_state_key       = "qa/foundation/terraform.tfstate"
 lab_role_name              = "LabRole"
 bastion_key_name           = "vockey"
