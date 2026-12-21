@@ -11,6 +11,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,8 @@ public class AuthService {
   public static final String TOPIC_USER_REGISTERED = "identity.user-registered.v1";
   public static final String TOPIC_LOGIN_FAILED = "identity.login-failed-repeatedly.v1";
   public static final String TOPIC_ROLE_CHANGED = "identity.role-changed.v1";
+  public static final Set<String> VALID_ROLES = Set.of(
+      "GUEST", "WAITER", "BARTENDER", "DOOR_STAFF", "CASHIER", "MANAGER", "OWNER", "ADMIN");
 
   private final DirectoryGateway directoryGateway;
   private final UserProfileRepository userRepository;
@@ -149,26 +152,56 @@ public class AuthService {
     return new UserView(profile.getId(), profile.getEmail(), profile.getDisplayName(), profile.getStatus(), roles, profile.getCreatedAt());
   }
 
+  @Transactional(readOnly = true)
+  public List<UserView> listUsers() {
+    return userRepository.findAll().stream()
+        .map(profile -> {
+          List<String> roles = roleRepository.findByUserId(profile.getId())
+              .stream().map(RoleAssignment::getRole).toList();
+          return new UserView(
+              profile.getId(),
+              profile.getEmail(),
+              profile.getDisplayName(),
+              profile.getStatus(),
+              roles,
+              profile.getCreatedAt());
+        })
+        .toList();
+  }
+
   @Transactional
   public UserView updateRoles(UUID targetUserId, List<String> newRoles, String changedBy) {
+    if (newRoles == null || newRoles.isEmpty()) {
+      throw new IllegalArgumentException("At least one role is required");
+    }
+    List<String> normalizedRoles = newRoles.stream()
+        .map(r -> r.trim().toUpperCase())
+        .distinct()
+        .toList();
+    for (String role : normalizedRoles) {
+      if (!VALID_ROLES.contains(role)) {
+        throw new IllegalArgumentException("Unsupported role: " + role);
+      }
+    }
+
     UserProfile profile = userRepository.findById(targetUserId)
         .orElseThrow(() -> new InvalidTokenException("Target user not found"));
     List<String> oldRoles = roleRepository.findByUserId(targetUserId).stream().map(RoleAssignment::getRole).toList();
 
     roleRepository.deleteByUserId(targetUserId);
-    for (String role : newRoles) {
-      roleRepository.save(new RoleAssignment(targetUserId, role.toUpperCase(), changedBy));
+    for (String role : normalizedRoles) {
+      roleRepository.save(new RoleAssignment(targetUserId, role, changedBy));
     }
 
     saveOutbox(TOPIC_ROLE_CHANGED, targetUserId.toString(), Map.of(
         "userId", targetUserId.toString(),
         "oldRoles", oldRoles,
-        "newRoles", newRoles,
+        "newRoles", normalizedRoles,
         "changedBy", changedBy,
         "changedAt", Instant.now().toString()
     ));
 
-    return new UserView(profile.getId(), profile.getEmail(), profile.getDisplayName(), profile.getStatus(), newRoles, profile.getCreatedAt());
+    return new UserView(profile.getId(), profile.getEmail(), profile.getDisplayName(), profile.getStatus(), normalizedRoles, profile.getCreatedAt());
   }
 
   private AuthTokens issueTokensFor(UserProfile profile) {
