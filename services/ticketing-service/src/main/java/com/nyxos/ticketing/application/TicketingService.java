@@ -6,6 +6,7 @@ import com.nyxos.ticketing.domain.TicketingExceptions.*;
 import com.nyxos.ticketing.infrastructure.*;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,7 +28,23 @@ public class TicketingService {
   private final ObjectMapper objectMapper;
 
   public record TicketTypeView(UUID id, String eventId, String name, long priceCents, String currency, int quotaTotal, int available) {}
-  public record IssuedTicketView(UUID ticketId, String eventId, String ticketType, String status, String qrPayload, Instant issuedAt) {}
+
+  public record IssuedTicketView(
+      UUID ticketId,
+      String eventId,
+      String ticketType,
+      String status,
+      String qrPayload,
+      Instant issuedAt,
+      String buyerName,
+      String buyerEmail,
+      String buyerPhone) {
+    public IssuedTicketView(
+        UUID ticketId, String eventId, String ticketType, String status, String qrPayload, Instant issuedAt) {
+      this(ticketId, eventId, ticketType, status, qrPayload, issuedAt, null, null, null);
+    }
+  }
+
   public record OrderResponse(UUID orderId, String eventId, String status, int quantity, long totalCents, List<IssuedTicketView> tickets) {}
 
   public TicketingService(
@@ -56,15 +73,32 @@ public class TicketingService {
         .toList();
   }
 
+  @Transactional
+  public OrderResponse createOrder(String idempotencyKey, UUID userId, String userEmail, UUID ticketTypeId, int quantity) {
+    return createOrder(idempotencyKey, userId, userEmail, null, null, ticketTypeId, quantity);
+  }
+
   /**
    * CQRS Command Side: ACID write to PostgreSQL + Optimistic Locking + Idempotency + Outbox + DynamoDB Projection.
    */
   @Transactional
-  public OrderResponse createOrder(String idempotencyKey, UUID userId, String userEmail, UUID ticketTypeId, int quantity) {
+  public OrderResponse createOrder(
+      String idempotencyKey,
+      UUID userId,
+      String userEmail,
+      String buyerName,
+      String buyerPhone,
+      UUID ticketTypeId,
+      int quantity) {
+    String effectiveBuyerName = (buyerName != null && !buyerName.isBlank()) ? buyerName.trim() : userEmail;
+    String effectiveBuyerPhone = (buyerPhone != null && !buyerPhone.isBlank()) ? buyerPhone.trim() : "";
+
     TicketOrder existing = orderRepository.findByIdempotencyKey(idempotencyKey).orElse(null);
     if (existing != null) {
       List<IssuedTicketView> existingTickets = ticketRepository.findByOrderId(existing.getId()).stream()
-          .map(t -> new IssuedTicketView(t.getId(), t.getEventId(), t.getTicketTypeName(), t.getStatus(), "REDACTED_ON_REPLAY", t.getIssuedAt()))
+          .map(t -> new IssuedTicketView(
+              t.getId(), t.getEventId(), t.getTicketTypeName(), t.getStatus(),
+              "REDACTED_ON_REPLAY", t.getIssuedAt(), effectiveBuyerName, userEmail, effectiveBuyerPhone))
           .toList();
       return new OrderResponse(existing.getId(), existing.getEventId(), existing.getStatus(), existing.getQuantity(), existing.getTotalCents(), existingTickets);
     }
@@ -99,16 +133,20 @@ public class TicketingService {
 
       Ticket ticket = ticketRepository.save(new Ticket(ticketId, order.getId(), ticketType.getEventId(), userId, ticketType.getName(), qrHash));
 
-      saveOutbox(TOPIC_TICKET_ISSUED, ticketId.toString(), Map.of(
-          "ticketId", ticketId.toString(),
-          "orderId", order.getId().toString(),
-          "eventId", ticket.getEventId(),
-          "userId", userId.toString(),
-          "email", userEmail,
-          "ticketType", ticket.getTicketTypeName(),
-          "qrPayload", qrPayload,
-          "issuedAt", ticket.getIssuedAt().toString()
-      ));
+      Map<String, Object> issuedEvent = new LinkedHashMap<>();
+      issuedEvent.put("ticketId", ticketId.toString());
+      issuedEvent.put("orderId", order.getId().toString());
+      issuedEvent.put("eventId", ticket.getEventId());
+      issuedEvent.put("userId", userId.toString());
+      issuedEvent.put("email", userEmail);
+      issuedEvent.put("buyerEmail", userEmail);
+      issuedEvent.put("buyerName", effectiveBuyerName);
+      issuedEvent.put("buyerPhone", effectiveBuyerPhone);
+      issuedEvent.put("ticketType", ticket.getTicketTypeName());
+      issuedEvent.put("qrPayload", qrPayload);
+      issuedEvent.put("issuedAt", ticket.getIssuedAt().toString());
+
+      saveOutbox(TOPIC_TICKET_ISSUED, ticketId.toString(), issuedEvent);
 
       // Project to CQRS Read Model (DynamoDB)
       readModelRepository.upsert(new TicketReadModelRepository.TicketReadView(
@@ -121,7 +159,16 @@ public class TicketingService {
           ticket.getIssuedAt().toString()
       ));
 
-      issuedViews.add(new IssuedTicketView(ticketId, ticket.getEventId(), ticket.getTicketTypeName(), ticket.getStatus(), qrPayload, ticket.getIssuedAt()));
+      issuedViews.add(new IssuedTicketView(
+          ticketId,
+          ticket.getEventId(),
+          ticket.getTicketTypeName(),
+          ticket.getStatus(),
+          qrPayload,
+          ticket.getIssuedAt(),
+          effectiveBuyerName,
+          userEmail,
+          effectiveBuyerPhone));
     }
 
     return new OrderResponse(order.getId(), order.getEventId(), order.getStatus(), order.getQuantity(), order.getTotalCents(), issuedViews);

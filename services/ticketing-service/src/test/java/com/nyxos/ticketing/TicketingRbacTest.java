@@ -40,6 +40,13 @@ class TicketingRbacTest {
 
     controller.createOrder("Bearer fake", "idem-2", new TicketingController.CreateOrderRequest(ticketTypeId, 2));
 
-    verify(service).createOrder("idem-2", userId, "guest@nyxos.io", ticketTypeId, 2);
+    verify(service).createOrder(
+    "idem-2",
+    userId,
+    "guest@nyxos.io",
+    null,
+    null,
+    ticketTypeId,
+    2);
   }
 }
