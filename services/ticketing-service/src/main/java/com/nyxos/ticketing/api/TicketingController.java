@@ -10,10 +10,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,7 +19,16 @@ public class TicketingController {
   private final TicketingService ticketingService;
   private final TokenVerifier tokenVerifier;
 
-  public record CreateOrderRequest(@NotNull UUID ticketTypeId, @Min(1) @Max(10) int quantity) {}
+  public record CreateOrderRequest(
+      @NotNull UUID ticketTypeId,
+      @Min(1) @Max(10) int quantity,
+      String buyerName,
+      String buyerPhone) {
+    public CreateOrderRequest(UUID ticketTypeId, int quantity) {
+      this(ticketTypeId, quantity, null, null);
+    }
+  }
+
   public record ErrorResponse(String error) {}
 
   public TicketingController(TicketingService ticketingService, TokenVerifier tokenVerifier) {
@@ -42,7 +49,14 @@ public class TicketingController {
       @Valid @RequestBody CreateOrderRequest request) {
     AuthenticatedUser user = tokenVerifier.requireRole(authHeader, "GUEST", "CASHIER", "MANAGER", "OWNER", "ADMIN");
     String key = (idempotencyKey == null || idempotencyKey.isBlank()) ? UUID.randomUUID().toString() : idempotencyKey;
-    return ticketingService.createOrder(key, user.userId(), user.email(), request.ticketTypeId(), request.quantity());
+    return ticketingService.createOrder(
+        key,
+        user.userId(),
+        user.email(),
+        request.buyerName(),
+        request.buyerPhone(),
+        request.ticketTypeId(),
+        request.quantity());
   }
 
   @GetMapping("/api/v1/tickets/me")
