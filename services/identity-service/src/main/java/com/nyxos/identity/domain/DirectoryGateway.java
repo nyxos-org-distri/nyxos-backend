@@ -12,4 +12,8 @@ public interface DirectoryGateway {
   DirectoryUser createUser(String email, String displayName, String rawPassword);
 
   DirectoryUser authenticate(String email, String rawPassword);
+
+  default void updatePassword(String email, String newRawPassword) {
+    // Implemented by Active Directory / LDAP adapter
+  }
 }
