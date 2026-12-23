@@ -26,6 +26,10 @@ public class TicketReplicaListener {
       JsonNode node = objectMapper.readTree(message);
       String ticketId = node.path("ticketId").asText("");
       if (!ticketId.isBlank()) {
+        String buyerEmail = textOrFallback(node, "buyerEmail", textOrFallback(node, "email", ""));
+        String buyerName = textOrFallback(node, "buyerName", buyerEmail);
+        String buyerPhone = textOrFallback(node, "buyerPhone", "");
+
         store.upsert(new TicketReplica(
             ticketId,
             node.path("eventId").asText("nyxos-opening-night"),
@@ -33,8 +37,11 @@ public class TicketReplicaListener {
             node.path("ticketType").asText("GENERAL"),
             "ISSUED",
             null,
-            null));
-        log.info("Replicated issued ticket {} into local door store", ticketId);
+            null,
+            buyerName,
+            buyerEmail,
+            buyerPhone));
+        log.info("Replicated issued ticket {} for {} into local door store", ticketId, buyerEmail);
       }
     } catch (Exception ex) {
       log.warn("Failed to process ticket-issued event: {}", ex.getMessage());
@@ -53,5 +60,10 @@ public class TicketReplicaListener {
     } catch (Exception ex) {
       log.warn("Failed to process ticket-cancelled event: {}", ex.getMessage());
     }
+  }
+
+  private String textOrFallback(JsonNode node, String field, String fallback) {
+    JsonNode value = node.path(field);
+    return value.isMissingNode() || value.asText().isBlank() ? fallback : value.asText();
   }
 }

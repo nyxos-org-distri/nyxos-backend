@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: occupancy-service
+  data:
+    redis:
+      host: ${REDIS_HOST:redis.nyxos-messaging.svc.cluster.local}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka.nyxos-messaging.svc.cluster.local:9092}
+    consumer:
+      group-id: occupancy-counters
+      auto-offset-reset: earliest
+
+nyxos:
+  identity:
+    jwks-url: ${IDENTITY_JWKS_URL:http://identity-service.nyxos-core.svc.cluster.local:8080/.well-known/jwks.json}
+  occupancy:
+    default-capacity: 500
+    ttl-hours: 48
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-service.nyxos-core.svc.cluster.local:8761/eureka/}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info

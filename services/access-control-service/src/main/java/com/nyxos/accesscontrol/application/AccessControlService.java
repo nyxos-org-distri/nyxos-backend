@@ -49,14 +49,15 @@ public class AccessControlService {
       return finish(new ScanDecision(scanId, ticketId, "UNKNOWN", gate, "DENIED", "TICKET_NOT_FOUND", Instant.now()));
     }
     if ("CANCELLED".equals(replica.status())) {
-      return finish(new ScanDecision(scanId, ticketId, replica.eventId(), gate, "DENIED", "TICKET_CANCELLED", Instant.now()));
+      return finish(buildDecision(scanId, replica, gate, "DENIED", "TICKET_CANCELLED"));
     }
     if ("USED".equals(replica.status())) {
-      return finish(new ScanDecision(scanId, ticketId, replica.eventId(), gate, "DENIED", "ALREADY_USED", Instant.now()));
+      return finish(buildDecision(scanId, replica, gate, "DENIED", "ALREADY_USED"));
     }
 
-    store.upsert(replica.markUsed(gate));
-    return finish(new ScanDecision(scanId, ticketId, replica.eventId(), gate, "GRANTED", "VALID_ENTRY", Instant.now()));
+    TicketReplica updated = replica.markUsed(gate);
+    store.upsert(updated);
+    return finish(buildDecision(scanId, updated, gate, "GRANTED", "VALID_ENTRY"));
   }
 
   public List<ScanDecision> recentScans() {
@@ -69,6 +70,22 @@ public class AccessControlService {
         "issued", store.countByStatus("ISSUED"),
         "used", store.countByStatus("USED"),
         "cancelled", store.countByStatus("CANCELLED"));
+  }
+
+  private ScanDecision buildDecision(
+      String scanId, TicketReplica replica, String gate, String decision, String reason) {
+    return new ScanDecision(
+        scanId,
+        replica.ticketId(),
+        replica.eventId(),
+        gate,
+        decision,
+        reason,
+        Instant.now(),
+        replica.ticketType(),
+        replica.buyerName(),
+        replica.buyerEmail(),
+        replica.buyerPhone());
   }
 
   private ScanDecision finish(ScanDecision decision) {

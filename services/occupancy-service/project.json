@@ -1,0 +1,13 @@
+{
+  "name": "occupancy-service",
+  "root": "services/occupancy-service",
+  "projectType": "application",
+  "targets": {
+    "unit-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "mvn -pl services/occupancy-service test -B"
+      }
+    }
+  }
+}
